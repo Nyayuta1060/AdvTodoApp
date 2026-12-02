@@ -4,9 +4,9 @@ import { createRoot } from 'react-dom/client'
 import { ads } from './ads'
 import { AdCard, AdDetail, AdPopup, AdTicker, adHref } from './ads-ui'
 import { Dialog } from './dialog'
-import { TaskOptions } from './task-fields'
-import { compareTodos, emptyTask, load, localToday, sortOptions } from './todos'
-import type { Sort, TaskFields, Todo } from './todos'
+import { TaskOptions, TaskTools } from './task-fields'
+import { compareTodos, defaultView, emptyTask, load, localDate, matchesView } from './todos'
+import type { TaskFields, TaskView, Todo } from './todos'
 import type { Ad } from './ads'
 import './style.css'
 import './dashboard.css'
@@ -15,31 +15,38 @@ const filters = ['すべて', '未完了', '完了'] as const
 type Filter = (typeof filters)[number]
 const storageKey = 'adv-todo-app-v1'
 const appName = 'AdvTodoApp'
+const displayPrice = '¥980,000'
 
 function App() {
   const [initial] = useState(() => load(storageKey))
   const [todos, setTodos] = useState(initial.todos)
   const [premium, setPremium] = useState(initial.premium)
   const [draft, setDraft] = useState(emptyTask)
-  const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<Sort>('追加が新しい順')
+  const [view, setView] = useState(defaultView)
   const [filter, setFilter] = useState<Filter>('すべて')
   const [editing, setEditing] = useState<Todo | null>(null)
+  const [deleted, setDeleted] = useState<{ todo: Todo; nextId?: string } | null>(null)
   const [adIndex, setAdIndex] = useState(0)
   const [modal, setModal] = useState<{ ad: Ad; reason: string } | 'premium' | null>(null)
   const [hash, setHash] = useState(() => window.location.hash)
   const [saveFailed, setSaveFailed] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLElement>(null)
   const completed = todos.filter(todo => todo.done).length
-  const today = localToday()
-  const todayLabel = new Intl.DateTimeFormat('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' }).format()
+  const now = new Date()
+  const today = localDate(now)
+  const nextWeek = new Date(now)
+  nextWeek.setDate(nextWeek.getDate() + 7)
+  const weekLimit = localDate(nextWeek)
+  const todayLabel = new Intl.DateTimeFormat('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' }).format(now)
   const pending = todos.length - completed
   const allDone = todos.length > 0 && pending === 0
-  const searchTerm = query.trim().normalize('NFKC').toLowerCase()
+  const categories = [...new Set(todos.map(todo => todo.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'))
+  const hasFilters = filter !== 'すべて' || view.query.trim() || view.category || view.deadline !== defaultView.deadline
   const visible = todos.filter(todo =>
     (filter === 'すべて' || todo.done === (filter === '完了')) &&
-    todo.title.normalize('NFKC').toLowerCase().includes(searchTerm)
-  ).sort((a, b) => compareTodos(a, b, sort))
+    matchesView(todo, view, today, weekLimit)
+  ).sort((a, b) => compareTodos(a, b, view.sort))
   const detailAd = premium ? undefined : ads.find(ad => adHref(ad) === hash)
   const tickerAd = ads[adIndex % ads.length]
 
@@ -75,11 +82,10 @@ function App() {
     event.preventDefault()
     const title = draft.title.trim()
     if (!title) return
-    const todo = { ...draft, id: crypto.randomUUID(), title, done: false }
+    const todo = { ...draft, id: crypto.randomUUID(), title, category: draft.category.trim(), notes: draft.notes.trim(), done: false }
     setTodos(items => [todo, ...items])
     setDraft(emptyTask)
-    setQuery('')
-    setFilter('すべて')
+    resetFilters()
     input.current?.focus()
     advertise('タスクを追加しました')
   }
@@ -96,12 +102,39 @@ function App() {
     setTodos(items => items.map(todo => todo.id === id ? { ...todo, ...changes } : todo))
   }
 
+  function updateView(changes: Partial<TaskView>) {
+    setView(current => ({ ...current, ...changes }))
+  }
+
+  function resetFilters() {
+    setFilter('すべて')
+    updateView({ query: '', category: '', deadline: defaultView.deadline })
+  }
+
   function saveEdit(event: FormEvent) {
     event.preventDefault()
     if (!editing?.title.trim()) return
-    update(editing.id, { ...editing, title: editing.title.trim() })
+    update(editing.id, { ...editing, title: editing.title.trim(), category: editing.category.trim(), notes: editing.notes.trim() })
     setEditing(null)
     advertise('変更を保存しました')
+  }
+
+  function remove(todo: Todo) {
+    const index = todos.findIndex(item => item.id === todo.id)
+    setDeleted({ todo, nextId: todos[index + 1]?.id })
+    setTodos(items => items.filter(item => item.id !== todo.id))
+    advertise('タスクを削除しました')
+  }
+
+  function undoDelete() {
+    if (!deleted) return
+    setTodos(items => {
+      const next = items.findIndex(item => item.id === deleted.nextId)
+      const position = next === -1 ? items.length : next
+      return [...items.slice(0, position), deleted.todo, ...items.slice(position)]
+    })
+    setDeleted(null)
+    list.current?.focus({ preventScroll: true })
   }
 
   if (detailAd) return <AdDetail key={detailAd.id} ad={detailAd} />
@@ -136,10 +169,10 @@ function App() {
               <input id="new-task" ref={input} placeholder="例：レポートを提出する" required maxLength={160} value={draft.title} onChange={event => updateDraft({ title: event.target.value })} />
               <button className="primary" disabled={!draft.title.trim()}>＋ 追加</button>
             </div>
-            <TaskOptions task={draft} onChange={updateDraft} />
+            <TaskOptions task={draft} categories={categories} onChange={updateDraft} />
           </form>
           {saveFailed && <p role="alert">ブラウザーに保存できませんでした。再読み込みすると変更が失われる場合があります。</p>}
-          <section className="list-panel" aria-label="タスク一覧">
+          <section className="list-panel" aria-label="タスク一覧" ref={list} tabIndex={-1}>
             <div className="filters" role="group" aria-label="タスクの絞り込み">
               {filters.map((option, index) => (
                 <button key={option} aria-pressed={filter === option} onClick={() => {
@@ -149,17 +182,13 @@ function App() {
                 }}>{option} <span>{[todos.length, pending, completed][index]}</span></button>
               ))}
             </div>
-            <div className="task-tools">
-              <input type="search" aria-label="タスクを検索" placeholder="タスク名で検索" value={query} onChange={event => setQuery(event.target.value)} />
-              <label>並べ替え
-                <select value={sort} onChange={event => {
-                  const selected = sortOptions.find(option => option === event.target.value)
-                  if (selected) setSort(selected)
-                }}>
-                  {sortOptions.map(option => <option key={option}>{option}</option>)}
-                </select>
-              </label>
-            </div>
+            <TaskTools view={view} categories={categories} onChange={updateView} />
+            {deleted && (
+              <div className="undo-bar">
+                <p role="status">「{deleted.todo.title}」を削除しました</p>
+                <button className="task-action" type="button" onClick={undoDelete}>取り消す</button>
+              </div>
+            )}
             {visible.length > 0 ? (
               <ul className="tasks">
                 {visible.map(todo => (
@@ -172,8 +201,9 @@ function App() {
                       }} />
                       <span className="task-content">
                         <span className="task-name">{todo.title}</span>
-                        {(todo.dueDate || todo.priority !== '普通') && (
+                        {(todo.dueDate || todo.priority !== '普通' || todo.category) && (
                           <span className="task-meta">
+                            {todo.category && <span className="task-category">{todo.category}</span>}
                             {todo.priority !== '普通' && <span className={`priority ${todo.priority === '高' ? 'high' : 'low'}`}>優先度 {todo.priority}</span>}
                             {todo.dueDate && <time className={!todo.done && todo.dueDate <= today ? 'due-soon' : undefined} dateTime={todo.dueDate}>
                               {todo.done ? '期限' : todo.dueDate < today ? '期限超過' : todo.dueDate === today ? '今日まで' : '期限'} {todo.dueDate.replaceAll('-', '/')}
@@ -183,10 +213,13 @@ function App() {
                       </span>
                     </label>
                     <button className="task-action" aria-label={`${todo.title}を編集`} onClick={() => setEditing(todo)}>編集</button>
-                    <button className="task-action delete" aria-label={`${todo.title}を削除`} onClick={() => {
-                      setTodos(items => items.filter(item => item.id !== todo.id))
-                      advertise('タスクを削除しました')
-                    }}>削除</button>
+                    <button className="task-action delete" aria-label={`${todo.title}を削除`} onClick={() => remove(todo)}>削除</button>
+                    {todo.notes && (
+                      <details className="task-note">
+                        <summary>メモ</summary>
+                        <p>{todo.notes}</p>
+                      </details>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -194,7 +227,7 @@ function App() {
               <div className="empty">
                 <span aria-hidden="true">✓</span>
                 <strong>{todos.length ? '該当するタスクはありません' : 'まだタスクがありません'}</strong>
-                {searchTerm && <button className="task-action" type="button" onClick={() => setQuery('')}>検索をクリア</button>}
+                {hasFilters && <button className="task-action" type="button" onClick={resetFilters}>絞り込みを解除</button>}
               </div>
             )}
           </section>
@@ -215,19 +248,27 @@ function App() {
         <h2 id="dialog-title">タスクを編集</h2>
         <form className="edit" onSubmit={saveEdit}>
           <label>タスク名<input required maxLength={160} value={editing.title} onChange={event => updateEdit({ title: event.target.value })} /></label>
-          <TaskOptions task={editing} onChange={updateEdit} />
+          <TaskOptions task={editing} categories={categories} onChange={updateEdit} expanded />
           <button className="primary" disabled={!editing.title.trim()}>保存</button>
         </form>
       </Dialog>}
       {modal === 'premium' && <Dialog onClose={() => setModal(null)}>
         <p className="eyebrow">{appName} Plus</p>
         <h2 id="dialog-title">広告なしモード</h2>
-        <p>{premium ? '広告なしモードが有効です。' : 'すべての広告を非表示にできます。実際の支払いは発生しません。'}</p>
+        {premium ? <p>広告なしモードが有効です。</p> : (
+          <>
+            <dl className="premium-price">
+              <div><dt>表示価格（税込・デモ）</dt><dd>{displayPrice}</dd></div>
+              <div><dt>実際の請求額</dt><dd>¥0</dd></div>
+            </dl>
+            <p>購入デモです。支払情報の入力や決済はありません。</p>
+          </>
+        )}
         <button className="primary wide" onClick={() => {
           if (premium && hash.startsWith('#ad/')) window.location.hash = 'todo'
           setPremium(!premium)
           setModal(null)
-        }}>{premium ? '広告ありモードに戻す' : '¥0 で有効にする'}</button>
+        }}>{premium ? '広告ありモードに戻す' : '無料で広告なしに切り替える'}</button>
       </Dialog>}
       {modal && modal !== 'premium' && <AdPopup key={modal.ad.id} {...modal} onClose={() => setModal(null)} />}
     </>
