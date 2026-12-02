@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { ads } from './ads'
 import type { Ad } from './ads'
 import { presentations } from './ad-presentations'
+import { ElevatorClose, PackageClose } from './ad-close-controls'
 import { Dialog } from './dialog'
 import './sponsor.css'
 
@@ -149,6 +150,10 @@ export function AdPopup({ ad, reason, onClose }: { ad: Ad; reason: string; onClo
         </div>
       ) : ad.dismiss === 'confirm' ? (
         <CloseConfirmation onClose={onClose} />
+      ) : ad.dismiss === 'package' ? (
+        <PackageClose onClose={onClose} />
+      ) : ad.dismiss === 'elevator' ? (
+        <ElevatorClose onClose={onClose} />
       ) : (
         <div className="popup-actions">
           {ad.dismiss === 'countdown' && (

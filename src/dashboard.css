@@ -27,6 +27,16 @@
 .counter progress::-webkit-progress-bar { background: #d9d4f4; }
 .counter progress::-webkit-progress-value { background: var(--accent); border-radius: 99px; }
 .counter progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
+.counter-complete { background: #e2f7e9; border-color: #a4d6b4; --accent: #1d7355; }
+.counter-complete > div { color: #175743; }
+.counter-celebration { color: #175743; margin-top: 5px; font-size: .75rem; font-weight: 900; animation: completion-pop .55s ease-out; }
+@keyframes completion-pop {
+  0% { opacity: 0; transform: translateY(5px); }
+  65% { transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .counter-celebration { animation: none; }
+}
 
 .add, .list-panel { border: 1px solid var(--line); border-radius: 16px; background: white; box-shadow: 0 3px 14px #242f5508; }
 .add, .edit { display: grid; gap: 12px; }

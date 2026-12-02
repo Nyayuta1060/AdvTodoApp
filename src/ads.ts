@@ -6,7 +6,7 @@ export type Ad = {
   icon: string
   color: 'pink' | 'yellow' | 'lime' | 'blue' | 'orange' | 'purple'
   motion: 'float' | 'swing' | 'bounce' | 'orbit'
-  dismiss?: 'chase' | 'countdown' | 'stack' | 'confirm' | 'tiny' | 'decoy'
+  dismiss?: 'chase' | 'countdown' | 'stack' | 'confirm' | 'tiny' | 'decoy' | 'package' | 'elevator'
   detail: string
   facts: [label: string, value: string][]
   demo: {
@@ -100,7 +100,7 @@ export const ads: Ad[] = [
   {
     id: 'negi-unlimited', brand: '無限ねぎ放題', title: 'ねぎだけを、定期便で。',
     copy: '毎週届く長ねぎ。停止のご連絡は畑まで。',
-    icon: '🌱', color: 'lime', motion: 'bounce', dismiss: 'countdown',
+    icon: '🌱', color: 'lime', motion: 'bounce', dismiss: 'package',
     detail: '太いねぎ、曲がったねぎ、箱に収まりきらないねぎ。収穫した長ねぎを、毎週畑から直送します。',
     facts: [['基本コース', '玄関に収まる量'], ['お届け日', '畑が決めます']],
     demo: {
@@ -260,7 +260,7 @@ export const ads: Ad[] = [
   {
     id: 'subscription-box', brand: '段ボール定期便', title: '中身は、次の段ボール。',
     copy: '開けるたびに箱が出てくる、収納体験のサブスク。',
-    icon: '📦', color: 'orange', motion: 'swing', dismiss: 'stack',
+    icon: '📦', color: 'orange', motion: 'swing', dismiss: 'package',
     detail: '届いた箱を開けると、一回り小さい箱が現れます。開封を続けると、最後に次回お届け分の送り状が見つかります。',
     facts: [['内容物', '箱の中に箱'], ['返品方法', '外側の箱に入れ直す']],
     demo: {
@@ -340,7 +340,7 @@ export const ads: Ad[] = [
   {
     id: 'orbit-elevator', brand: '軌道エレベーター各駅停車', title: '上へまいります。次は成層圏。',
     copy: '確実に停まる、ゆっくり上がる。雲の上へ各駅停車で。',
-    icon: '🛗', color: 'blue', motion: 'orbit', dismiss: 'countdown',
+    icon: '🛗', color: 'blue', motion: 'orbit', dismiss: 'elevator',
     detail: '地上から軌道上まで、眺めのよい各駅停車です。窓側の手すりは、景色に見とれてつかみ忘れないようご注意ください。',
     facts: [['運行', '上り・下り各1基'], ['車内案内', '高度が変わると更新']],
     demo: {

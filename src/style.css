@@ -229,3 +229,23 @@ dialog h2 { font-size: 1.25rem; margin: 5px 32px 15px 0; }
 .ad.format-manual::before { background: linear-gradient(90deg, #171c2222 1px, transparent 1px), linear-gradient(#171c2222 1px, transparent 1px); background-size: 15px 15px; }
 .ad.format-cover { background-color: var(--print); border-left-width: 8px; }
 .ad.format-cover .ad-brand { border-bottom: 1px solid currentColor; }
+
+.package-close, .elevator-close { margin-top: 15px; padding: 10px; border: 2px solid var(--ink); }
+.package-close { background: repeating-linear-gradient(90deg, #80623b14 0 1px, transparent 1px 6px), #e7c899; }
+.package-close p { margin-bottom: 6px; font-size: .79rem; font-weight: 750; }
+.package-close button, .elevator-exit { width: 100%; min-height: 41px; border: 1px solid var(--ink); font-size: .86rem; font-weight: 850; }
+.package-close button { background: #fff5ae; }
+.package-close[data-layer="1"] button { background: radial-gradient(#55829832 1px, #e8f1ec 2px) 0 0 / 7px 7px; }
+.package-close[data-layer="2"] button { background: var(--lime); }
+.package-close button:hover:not(:disabled) { filter: brightness(.95); }
+.package-close-icon { display: inline-block; margin-right: 7px; animation: reveal .22s ease-out both; }
+.elevator-close { display: grid; gap: 8px; background: #d7e1e9; }
+.elevator-display { display: flex; align-items: center; gap: 10px; padding: 8px; background: #152434; color: #b0f8ff; font-size: .78rem; }
+.elevator-display strong { font: 900 1.45rem ui-monospace, monospace; }
+.elevator-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.elevator-buttons button { min-height: 36px; border: 1px solid #475e70; border-radius: 5px; background: #f8fafc; font: 800 .94rem ui-monospace, monospace; }
+.elevator-buttons button[aria-pressed="true"], .elevator-buttons button:hover { background: #a5e9f3; }
+.elevator-exit { background: #adf0df; }
+@media (prefers-reduced-motion: reduce) {
+  .package-close-icon { animation: none; }
+}

@@ -14,6 +14,7 @@ import './dashboard.css'
 const filters = ['すべて', '未完了', '完了'] as const
 type Filter = (typeof filters)[number]
 const storageKey = 'adv-todo-app-v1'
+const appName = 'AdvTodoApp'
 
 function App() {
   const [initial] = useState(() => load(storageKey))
@@ -33,6 +34,7 @@ function App() {
   const today = localToday()
   const todayLabel = new Intl.DateTimeFormat('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' }).format()
   const pending = todos.length - completed
+  const allDone = todos.length > 0 && pending === 0
   const searchTerm = query.trim().normalize('NFKC').toLowerCase()
   const visible = todos.filter(todo =>
     (filter === 'すべて' || todo.done === (filter === '完了')) &&
@@ -60,7 +62,7 @@ function App() {
   }, [todos, premium])
 
   useEffect(() => {
-    document.title = detailAd ? `${detailAd.brand} | ${detailAd.title}` : 'ADど！ | 広告つきToDo'
+    document.title = detailAd ? `${detailAd.brand} | ${detailAd.title}` : appName
   }, [detailAd])
 
   function advertise(reason: string) {
@@ -108,7 +110,7 @@ function App() {
     <>
       <header className="top">
         <div className="wrap top-inner">
-          <a className="logo" href="#todo" aria-label="ADど！ ホーム"><span className="logo-mark" aria-hidden="true">✓</span><span>ADど!</span></a>
+          <a className="logo" href="#todo" aria-label={`${appName} ホーム`}><span className="logo-mark" aria-hidden="true">✓</span><span>{appName}</span></a>
           <button className="premium" onClick={() => setModal('premium')}>
             {premium ? '広告なしモード中' : '広告を消す'} <span aria-hidden="true">✦</span>
           </button>
@@ -122,9 +124,10 @@ function App() {
               <time dateTime={today}>{todayLabel}</time>
               <h1 id="heading">やること</h1>
             </div>
-            <div className="counter">
+            <div className={`counter${allDone ? ' counter-complete' : ''}`}>
               <div><span>進捗</span><strong>{completed} <small>/ {todos.length} 件完了</small></strong></div>
               <progress aria-label="タスクの進捗" max={todos.length || 1} value={completed} />
+              {allDone && <p className="counter-celebration" role="status">✦ 全件完了！</p>}
             </div>
           </div>
           <form className="add" onSubmit={add}>
@@ -217,7 +220,7 @@ function App() {
         </form>
       </Dialog>}
       {modal === 'premium' && <Dialog onClose={() => setModal(null)}>
-        <p className="eyebrow">ADど！ PLUS</p>
+        <p className="eyebrow">{appName} Plus</p>
         <h2 id="dialog-title">広告なしモード</h2>
         <p>{premium ? '広告なしモードが有効です。' : 'すべての広告を非表示にできます。実際の支払いは発生しません。'}</p>
         <button className="primary wide" onClick={() => {
